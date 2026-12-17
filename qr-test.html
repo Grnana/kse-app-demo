@@ -1,0 +1,6 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KSE 데모 테스트용 QR</title>
+<style>body{font-family:sans-serif;margin:24px;color:#1f2a6b}div{display:flex;flex-wrap:wrap;gap:24px}figure{margin:0;text-align:center}figure svg{width:200px;height:200px}</style></head>
+<body><h1>테스트용 QR 코드</h1><p>PC 화면에 띄워 두고 휴대폰 앱의 SCANNER에서 스캔해 보세요.</p><div id="q"></div>
+<script src="js/qrcode.js"></script><script>
+[['booth:sponsor-pharm','부스 스탬프'],['attend:session-S000','세션 출석']].forEach(([d,l])=>{const q=qrcode(0,'M');q.addData(d);q.make();document.getElementById('q').insertAdjacentHTML('beforeend',`<figure>${q.createSvgTag({cellSize:6,margin:2,scalable:true})}<figcaption>${l}</figcaption></figure>`)})
+</script></body></html>

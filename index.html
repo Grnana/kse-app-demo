@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1f2a6b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>KSE 2026 앱 데모</title>
+<meta name="claude:search" content="A mobile conference companion app demo for an echocardiography scientific meeting. Users log in, browse the program by day and room, read abstracts and faculty, follow the session happening now with live Q&A, vote, collect booth stamps, fill a survey and save favorites. Navy and crimson tile menu with a bottom tab bar, like a hybrid event app.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-title" content="KSE 2026">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>@font-face{font-family:"Pretendard Variable";src:url(fonts/PretendardVariable.woff2) format("woff2-variations");font-weight:45 920;font-display:swap}</style>
+<style>
+:root{color-scheme:light;--navy:#1f2a6b;--tile:#26357f;--line:#3a4a96;--sky:#4c9fdc;--red:#b8304f;--bar:#4b5b9c;--bg:#f2f4f9;--ink:#1d2433;--mute:#6b7385;--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#0d1230;overscroll-behavior:none}
+body{font:16px/1.5 "Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",Roboto,sans-serif;color:var(--ink);-webkit-text-size-adjust:100%;overflow:hidden}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+input,textarea{font-size:16px}
+:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#app{position:relative;max-width:480px;margin:0 auto;height:100vh;height:100dvh;background:#fff;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 0 40px rgba(0,0,0,.4)}
+main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:#fff}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<div id="app">
+
+<style>
+#login{position:absolute;inset:0;z-index:50;background:#fff;display:flex;flex-direction:column;overflow-y:auto;padding-top:var(--sat)}
+#login .top{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 20px 16px;position:relative;min-height:300px}
+#login .soc{position:absolute;top:14px;right:16px;font-weight:800;color:var(--navy);font-size:15px;display:flex;align-items:center;gap:4px}
+#login .form{background:var(--navy);padding:24px 28px;color:#fff;text-align:center}
+#login .form p{margin:0 0 14px;font-size:14px;line-height:1.45}
+#login input{display:block;width:100%;height:46px;border:0;border-radius:2px;padding:0 14px;margin-bottom:10px;color:#222;background:#fff}
+#login .lg{width:100%;height:48px;background:var(--sky);color:#fff;font-weight:800;font-size:17px;border-radius:2px}
+#login .qr{display:block;width:calc(100% - 56px);margin:14px auto calc(18px + var(--sab));height:48px;background:var(--red);color:#fff;font-weight:700;font-size:17px;border-radius:2px}
+#login .err{color:#ffd1da;font-size:13px;min-height:18px;margin:-4px 0 6px}
+.hero-title{font-weight:900;color:var(--navy);font-size:clamp(40px,12vw,54px);line-height:1;letter-spacing:-1px;margin:6px 0 4px}
+.hero-sub{color:var(--navy);font-weight:700;font-size:12px;letter-spacing:.3px}
+.hero-date{color:#222;font-weight:700;font-size:11px;margin-top:6px}
+.hero-date b{color:var(--red);margin:0 6px}
+</style>
+<section id="login" aria-label="로그인">
+  <div class="top">
+    <div class="soc"><svg width="22" height="16" viewBox="0 0 22 16" aria-hidden="true"><path d="M6 1C3 1 1 3.2 1 6c0 4 5 7 10 9 5-2 10-5 10-9 0-2.8-2-5-5-5-2 0-3.6 1-5 2.6C9.6 2 8 1 6 1z" fill="none" stroke="#b8304f" stroke-width="2"/></svg>KSE</div>
+    <div class="art-heart" data-art="heart" style="width:150px;height:120px"></div>
+    <div class="hero-title">KSE 2026</div>
+    <div class="hero-sub">ECHO : THE MASTER KEY TO HEART CARE</div>
+    <div class="hero-date">December 5–6, 2026<b>|</b>Grand Walkerhill Seoul, Korea</div>
+    <div data-art="sky" style="width:220px;height:44px;margin-top:10px"></div>
+  </div>
+  <form class="form" id="loginForm" autocomplete="off">
+    <p>Please login using the Name &amp; Phone Number you used to register on the KSE 2026.</p>
+    <input id="lgName" placeholder="ID (Name)" aria-label="이름" autocomplete="name">
+    <input id="lgPhone" placeholder="PW (Phone Number)" aria-label="휴대폰 번호" inputmode="numeric" autocomplete="tel">
+    <div class="err" id="lgErr"></div>
+    <button class="lg" type="submit">LOGIN</button>
+  </form>
+  <button class="qr" type="button" id="qrLogin">Login with QR Code</button>
+</section>
+
+<style>
+header{flex:none;background:var(--navy);color:#fff;padding-top:var(--sat)}
+header .bar{height:52px;display:flex;align-items:center;justify-content:center;position:relative}
+header h1{margin:0;font-size:21px;font-weight:900;letter-spacing:-.3px}
+header .menu{position:absolute;left:6px;top:4px;width:44px;height:44px;display:grid;place-items:center}
+.sub{background:var(--sky);color:#fff;height:44px;display:flex;align-items:center;justify-content:center;position:relative;font-weight:800;font-size:16px;flex:none}
+.sub button{position:absolute;left:4px;top:0;width:44px;height:44px;display:grid;place-items:center}
+.ham{width:24px;height:18px;display:flex;flex-direction:column;justify-content:space-between}
+.ham i{display:block;height:2.5px;background:currentColor;border-radius:2px}
+.ham i:nth-child(2){width:80%}
+</style>
+<header id="hdr" class="hide">
+  <div class="bar"><button class="menu" data-drawer aria-label="메뉴 열기"><span class="ham"><i></i><i></i><i></i></span></button><h1>KSE 2026</h1></div>
+</header>
+<div class="sub hide" id="subBar"><button id="backBtn" aria-label="뒤로"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M17 10H4m5-6-6 6 6 6" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span id="subTitle"></span></div>
+
+<style>
+.home-hero{position:relative;text-align:center;padding:calc(18px + var(--sat)) 16px 18px;background:#fff}
+.home-hero .hm{position:absolute;left:0;top:calc(12px + var(--sat));background:var(--navy);color:#fff;height:48px;width:68px;border-radius:0 26px 26px 0;display:grid;place-items:center}
+.home-hero .mp{position:absolute;right:0;top:calc(12px + var(--sat));background:var(--red);color:#fff;height:48px;width:64px;border-radius:26px 0 0 26px;font-size:9px;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+.home-hero .meet{font-size:9.5px;color:#555;line-height:1.3;margin-top:6px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:6px 16px 18px;border-radius:10px;overflow:hidden;background:var(--tile);box-shadow:0 6px 16px rgba(31,42,107,.35)}
+.grid button{aspect-ratio:1/0.98;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-size:13.5px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:6px;line-height:1.2}
+.grid button:nth-child(3n){border-right:0}.grid button:nth-child(n+7){border-bottom:0}
+.grid button:active{background:#1c2866}
+.grid .now{background:linear-gradient(160deg,#c93a58,#a52643)}
+.grid svg{width:38px;height:38px}
+.notice{background:var(--bar);color:#fff;height:40px;display:flex;align-items:center;gap:10px;padding:0 14px;overflow:hidden;font-size:14px}
+.notice .tk{flex:1;overflow:hidden;white-space:nowrap}
+.notice .tk span{display:inline-block;padding-left:100%;animation:tk 18s linear infinite}
+@keyframes tk{to{transform:translateX(-100%)}}
+.spons{display:flex;gap:28px;white-space:nowrap;padding:12px 0;overflow:hidden;border-top:1px solid #e5e7ee}
+.spons div{display:inline-flex;gap:30px;animation:tk2 22s linear infinite;padding-left:16px}
+.spons b{font-size:14px;color:#33415e;font-weight:800;letter-spacing:-.2px}
+@keyframes tk2{to{transform:translateX(-50%)}}
+</style>
+<main id="main"></main>
+
+<style>
+nav.tabs{flex:none;background:var(--navy);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding-bottom:var(--sab)}
+nav.tabs button{height:58px;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10px;font-weight:600;opacity:.92}
+nav.tabs button.on{opacity:1;background:#2a3780}
+nav.tabs svg{width:24px;height:24px}
+</style>
+<nav class="tabs hide" id="tabs" aria-label="하단 메뉴"></nav>
+
+<style>
+#drawer{position:absolute;inset:0;z-index:40;display:flex;visibility:hidden}
+#drawer.open{visibility:visible}
+#drawer .dim{position:absolute;inset:0;background:rgba(10,14,40,.5);opacity:0;transition:opacity .25s}
+#drawer.open .dim{opacity:1}
+#drawer .pane{position:relative;width:78%;max-width:320px;height:100%;background:#fff;transform:translateX(-100%);transition:transform .25s;display:flex;flex-direction:column;padding-top:var(--sat)}
+#drawer.open .pane{transform:none}
+#drawer .who{background:var(--navy);color:#fff;padding:22px 20px}
+#drawer .who b{display:block;font-size:19px}
+#drawer .who span{font-size:13px;opacity:.8}
+#drawer .list{flex:1;overflow-y:auto}
+#drawer .list button{display:flex;width:100%;align-items:center;gap:14px;padding:0 20px;height:52px;border-bottom:1px solid #eef0f5;font-size:15.5px;text-align:left}
+#drawer .list svg{width:24px;height:24px;color:var(--navy)}
+#drawer .out{margin:12px 20px calc(16px + var(--sab));height:46px;border:1px solid #cfd4e2;border-radius:6px;color:var(--mute)}
+</style>
+<div id="drawer" aria-hidden="true"><div class="dim" data-close></div><div class="pane" role="dialog" aria-label="전체 메뉴"><div class="who"><b id="dwName"></b><span>KSE 2026 · Registered</span></div><div class="list" id="dwList"></div><button class="out" id="logout">Logout</button></div></div>
+
+<style>
+.sheet{position:absolute;inset:0;z-index:45;display:flex;flex-direction:column;justify-content:flex-end;visibility:hidden}
+.sheet.open{visibility:visible}
+.sheet .dim{position:absolute;inset:0;background:rgba(10,14,40,.5);opacity:0;transition:opacity .2s}
+.sheet.open .dim{opacity:1}
+.sheet .body{position:relative;background:#fff;border-radius:16px 16px 0 0;max-height:88%;overflow-y:auto;padding:8px 20px calc(24px + var(--sab));transform:translateY(100%);transition:transform .25s}
+.sheet.open .body{transform:none}
+.sheet .grab{width:40px;height:4px;border-radius:2px;background:#d5d9e4;margin:4px auto 12px}
+.sheet .x{position:absolute;right:8px;top:8px;width:44px;height:44px;font-size:22px;color:#888}
+.toast{position:absolute;left:50%;bottom:calc(80px + var(--sab));transform:translateX(-50%);background:rgba(20,26,60,.92);color:#fff;padding:10px 18px;border-radius:22px;font-size:14px;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
+.toast.on{opacity:1}
+</style>
+<div class="sheet" id="sheet" aria-hidden="true"><div class="dim" data-close></div><div class="body" role="dialog"><div class="grab"></div><button class="x" data-close aria-label="닫기">×</button><div id="sheetBody"></div></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<style>
+.pg{padding:16px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);flex:none}
+.seg button{height:46px;background:#e9ebf2;color:#7a8193;font-weight:700;font-size:14.5px}
+.seg button.on{background:var(--red);color:#fff}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:12px 16px;scrollbar-width:none;border-bottom:1px solid #eef0f5}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;height:36px;padding:0 14px;border-radius:18px;border:1px solid #cfd5e6;font-size:14px;color:#3c4560}
+.chips button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.ses{border-bottom:1px solid #eef0f5;padding:14px 16px;display:grid;grid-template-columns:62px minmax(0,1fr) 40px;gap:10px;align-items:start}
+.ses .t{font-weight:800;color:var(--navy);font-size:14px;line-height:1.25}
+.ses .t small{display:block;color:var(--mute);font-weight:500;font-size:12px}
+.ses h3{margin:0 0 3px;font-size:15.5px;line-height:1.35}
+.ses p{margin:0;font-size:13px;color:var(--mute)}
+.ses .live{display:inline-block;background:var(--red);color:#fff;font-size:11px;font-weight:800;border-radius:3px;padding:1px 6px;margin-right:6px;vertical-align:2px}
+.star{width:40px;height:40px;display:grid;place-items:center;color:#c3c8d6}
+.star.on{color:#f5b301}
+.row{display:flex;gap:12px;align-items:center;padding:13px 16px;border-bottom:1px solid #eef0f5;width:100%;text-align:left}
+.av{width:44px;height:44px;border-radius:50%;flex:none;display:grid;place-items:center;color:#fff;font-weight:800;font-size:16px}
+.row b{display:block;font-size:15.5px}
+.row span{font-size:13px;color:var(--mute)}
+.tag{display:inline-block;font-size:11.5px;font-weight:800;padding:1px 7px;border-radius:3px;background:#e7ecfa;color:var(--navy);margin-right:6px}
+.tag.p{background:#fbe6ec;color:var(--red)}
+.search{display:flex;align-items:center;gap:8px;margin:12px 16px;height:46px;border:1.5px solid var(--navy);border-radius:23px;padding:0 16px}
+.search input{flex:1;border:0;outline:0;height:100%;background:none}
+.h2{font-size:20px;font-weight:800;color:var(--navy);margin:0 0 8px;letter-spacing:-.3px}
+.btn{display:block;width:100%;height:50px;border-radius:6px;background:var(--navy);color:#fff;font-weight:800;font-size:16px}
+.btn.red{background:var(--red)}
+.btn.sky{background:var(--sky)}
+.btn:disabled{opacity:.45}
+.card{border:1px solid #e3e6ef;border-radius:10px;padding:14px;margin-bottom:12px;background:#fff}
+.empty{text-align:center;color:var(--mute);padding:60px 20px}
+.demo{font-size:12px;color:#8a90a0;padding:10px 16px;text-align:center}
+</style>
+
+<style>
+.room{border-radius:12px;overflow:hidden;margin-bottom:14px;border:1px solid #e3e6ef}
+.room .rh{background:var(--navy);color:#fff;padding:10px 14px;display:flex;justify-content:space-between;font-size:13.5px;font-weight:700}
+.room .rh em{font-style:normal;background:var(--red);padding:1px 8px;border-radius:3px;font-size:11.5px}
+.room .rb{padding:14px}
+.room h3{margin:0 0 4px;font-size:16.5px;line-height:1.35}
+.prog{height:5px;background:#eceef4;border-radius:3px;margin:10px 0 4px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--red)}
+.qa{margin-top:10px}
+.qa li{list-style:none;display:flex;gap:10px;padding:10px 0;border-top:1px solid #f0f1f5;font-size:14.5px}
+.qa li p{flex:1;margin:0}
+.qa ul{margin:0;padding:0}
+.like{flex:none;height:32px;min-width:52px;border:1px solid #d7dbe7;border-radius:16px;font-size:13px;color:#555}
+.like.on{background:#fbe6ec;border-color:#f0b8c7;color:var(--red)}
+.ask{display:flex;gap:8px;margin-top:10px}
+.ask input{flex:1;height:44px;border:1px solid #cfd5e6;border-radius:6px;padding:0 12px}
+.ask button{flex:none;width:70px;height:44px;border-radius:6px;background:var(--navy);color:#fff;font-weight:700}
+.opt{display:block;width:100%;position:relative;text-align:left;height:54px;border:1.5px solid #d4d9e6;border-radius:8px;margin-bottom:10px;padding:0 16px;font-size:15.5px;overflow:hidden}
+.opt i{position:absolute;inset:0 auto 0 0;background:#e7ecfa;transition:width .6s}
+.opt span,.opt b{position:relative}
+.opt b{float:right;line-height:54px;color:var(--navy)}
+.opt span{line-height:54px}
+.opt.mine{border-color:var(--navy)}
+.stamps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}
+.stamps div{aspect-ratio:1;border-radius:50%;border:2px dashed #c6cbe0;display:grid;place-items:center;font-size:11.5px;font-weight:700;color:#9aa1b6;text-align:center;line-height:1.15;padding:4px}
+.stamps div.on{border:3px solid var(--red);color:var(--red);background:#fdf1f4;transform:rotate(-8deg)}
+.q{margin-bottom:22px}
+.q b{display:block;margin-bottom:8px;font-size:15.5px}
+.scale{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.scale label{height:44px;border:1px solid #cfd5e6;border-radius:6px;display:grid;place-items:center;font-weight:700;color:#556}
+.scale input{position:absolute;opacity:0;pointer-events:none}
+.scale input:checked+span{color:#fff}
+.scale label.on,.scale label:has(input:checked){background:var(--navy);border-color:var(--navy);color:#fff}
+textarea{width:100%;min-height:96px;border:1px solid #cfd5e6;border-radius:6px;padding:10px 12px;resize:vertical}
+.paper{display:grid;grid-template-columns:96px minmax(0,1fr);gap:14px;padding:14px 16px;border-bottom:1px solid #eef0f5;width:100%;text-align:left}
+.paper .cv{aspect-ratio:3/4;background:var(--navy);color:#fff;border-radius:4px;padding:8px;font-size:10px;font-weight:800;display:flex;flex-direction:column;justify-content:space-between}
+.paper .cv big{font-size:15px;line-height:1.1}
+.tier{font-size:13px;font-weight:800;color:var(--red);margin:18px 0 8px}
+.logos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.logos div{height:64px;border:1px solid #e3e6ef;border-radius:8px;display:grid;place-items:center;font-weight:800;color:#33415e;font-size:15px}
+.scan{aspect-ratio:1;background:#0e1436;border-radius:14px;position:relative;overflow:hidden;display:grid;place-items:center;color:#cfd6f7;font-size:14px;text-align:center;padding:20px}
+.scan::before{content:"";position:absolute;inset:18%;border:3px solid rgba(255,255,255,.85);border-radius:12px}
+.scan::after{content:"";position:absolute;left:18%;right:18%;height:2px;background:#ff5a7a;top:20%;animation:sc 2s ease-in-out infinite alternate;box-shadow:0 0 10px #ff5a7a}
+@keyframes sc{to{top:80%}}
+.qrbox{background:#fff;border:1px solid #e3e6ef;border-radius:12px;padding:16px;display:grid;place-items:center;margin:12px auto;width:220px;height:220px}
+.qrbox svg{width:100%;height:100%}
+</style>
+
+</div>
+
+<script src="js/qrcode.js"></script>
+<script src="js/jsQR.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{const v=localStorage.getItem('kse26.'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('kse26.'+k,JSON.stringify(v))}catch(e){}}};
+
+/* ---------- icons ---------- */
+const I={
+home:'<path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/>',
+prog:'<rect x="3.5" y="5" width="17" height="15" rx="1.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4M7 13h2M11 13h2M15 13h2M7 16.5h2M11 16.5h2"/>',
+search:'<circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/>',
+scan:'<path d="M4 5v14M7 5v14M10 5v14M13.5 5v14M17 5v14M20 5v14"/><path d="M2 8V3h5M22 8V3h-5M2 16v5h5M22 16v5h-5" />',
+vote:'<path d="M5 21V10h14v11zM8 10V4h8v6M9 7h6M9 14h6"/>',
+fav:'<path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8 6.6 19.7l1.1-6.1-4.5-4.2 6.1-.8z" fill="#f5b301" stroke="#f5b301"/>',
+abs:'<rect x="3.5" y="4" width="17" height="12" rx="1"/><path d="M9 20h6M12 16v4"/><circle cx="12" cy="9.5" r="2.5"/><path d="M8.5 14c.6-1.6 1.9-2.3 3.5-2.3s2.9.7 3.5 2.3"/>',
+fac:'<circle cx="12" cy="6.5" r="2.8"/><path d="M8 13c0-2 1.8-3.3 4-3.3s4 1.3 4 3.3M4 13h16v8H4zM12 13v8"/>',
+now:'<path d="M10 21v-9.5a1.5 1.5 0 0 1 3 0V15l4.2.9c1 .2 1.7 1.2 1.5 2.2L18 21M10 15.5 8.2 14a1.4 1.4 0 0 0-2 2l3.4 5"/><path d="M9.5 6.5a3 3 0 0 1 4.6 0M7.6 4.6a5.8 5.8 0 0 1 8.4 0"/>',
+spon:'<path d="M3 14h3l4-1.5c1-.4 2 .4 2 1.4 0 .6-.4 1.1-1 1.3L9 16h5l5-3c.8-.5 1.9 0 1.9 1 0 .4-.2.8-.5 1L14 20H3z"/><path d="M14 4.5a2.3 2.3 0 0 1 4 0 2.3 2.3 0 0 1 4 0c0 2.6-4 5-4 5s-4-2.4-4-5z"/>',
+stamp:'<path d="m12 3 2.2 4.6 5 .7-3.6 3.5.9 5L12 14.4 7.5 16.8l.9-5L4.8 8.3l5-.7z"/><path d="m5 15 1 2-1 2M19 15l-1 2 1 2M8 20h8"/>',
+surv:'<rect x="5" y="3.5" width="14" height="17" rx="1.5"/><path d="M9 3.5V2h6v1.5M8 9l1.2 1.2L11.5 8M13 9.5h3M8 14l1.2 1.2 2.3-2.2M13 14.5h3"/>',
+news:'<rect x="3" y="4" width="15" height="16" rx="1"/><path d="M18 8h3v10a2 2 0 0 1-2 2H5M6 7.5h9M6 11h4v5H6zM12 11h3M12 13.5h3M12 16h3"/>',
+user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/>',
+info:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
+speaker:'<path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M17.8 6.8a7 7 0 0 1 0 10.4"/>'
+};
+const ic=(k,sw=1.5)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[k]}</svg>`;
+
+/* ---------- hero artwork ---------- */
+const ART={
+heart:`<svg viewBox="0 0 160 125" width="100%" height="100%" aria-hidden="true"><g fill="none" stroke-width="3"><path d="M20 30a30 30 0 0 1 22-16" stroke="#f2a0b3"/><path d="M12 38a42 42 0 0 1 32-30" stroke="#f7c3cf"/><path d="M128 98a30 30 0 0 0 14-20" stroke="#9fc4ee"/><path d="M134 108a42 42 0 0 0 22-30" stroke="#c7dcf5"/></g><path d="M78 30C70 10 40 8 34 32c-5 20 16 40 44 80z" fill="#d7263d"/><path d="M78 30c10-20 42-20 46 4 3 20-18 42-46 76z" fill="#ea3e4f"/><path d="M78 30 92 66 78 110z" fill="#b51b30"/><path d="M78 30 62 70 78 110z" fill="#f06070" opacity=".55"/></svg>`,
+sky:`<svg viewBox="0 0 240 46" width="100%" height="100%" aria-hidden="true" fill="#b9c3d4"><rect x="0" y="44" width="240" height="2"/><path d="M8 44V30h6v14zM18 44V24h8v20zM30 44V32h5v12zM40 44V20h7v24zM52 44V28h6v16zM62 44V34h8v10zM74 44V26h5v18z"/><path d="M90 44V16l2-2 2 2v28z"/><circle cx="92" cy="18" r="4"/><path d="M91 14V4h2v10z"/><path d="M104 44V30h8v14zM116 44V24h6v20z"/><path d="M134 44 137 8l4-8 4 8 3 36z" fill="#a9b4c8"/><path d="M152 44V26h7v18zM163 44V32h8v12zM175 44V22h6v22zM185 44V30h9v14zM198 44V26h6v18zM208 44V34h8v10zM220 44V28h7v16zM230 44V34h8v10z"/></svg>`
+};
+document.querySelectorAll('[data-art]').forEach(e=>e.innerHTML=ART[e.dataset.art]);
+
+/* ---------- sample data (demo) ---------- */
+const ROOMS=['Grand Hall A','Grand Hall B','Vista Hall'];
+const FAC=[['김서준','서울대학교병원','Cardiology'],['이하은','세브란스병원','Cardiology'],['박지호','삼성서울병원','Imaging'],['최유나','서울아산병원','Cardiology'],['정민재','고려대학교 안암병원','Pediatric Cardiology'],['강다인','분당서울대병원','Imaging'],['윤도현','부산대학교병원','Cardiology'],['임수아','전남대학교병원','Cardiology'],['한지우','경북대학교병원','Heart Failure'],['오세린','이대목동병원','Imaging'],['서태윤','충남대학교병원','Interventional'],['신예린','가톨릭대 서울성모병원','Valve Disease']];
+const COL=['#26357f','#b8304f','#4c9fdc','#2f7a6b','#7a4fb8','#c77a1f'];
+const TOPICS=[
+['Opening & Keynote','Echocardiography in the Era of AI',['AI-guided image acquisition: where are we now?','From pixels to prognosis: deep learning in echo']],
+['Valvular Heart Disease','Imaging before and after TAVI',['Aortic stenosis grading pitfalls','Paravalvular leak assessment after TAVI','Mitral regurgitation: 3D quantification']],
+['Heart Failure','Diastolic function revisited',['HFpEF diagnostic algorithm in practice','Left atrial strain: ready for routine use?']],
+['Strain Imaging','Myocardial deformation in daily practice',['GLS in cardio-oncology surveillance','Right ventricular strain standardization']],
+['Congenital & Pediatric','Lifelong imaging of congenital heart disease',['Fontan circulation follow-up','Adult congenital: what the general echocardiographer must know']],
+['Point-of-Care Ultrasound','Focused cardiac ultrasound in the ED and ICU',['FoCUS protocol for shock','Lung ultrasound for congestion']],
+['Cardiomyopathy','Hypertrophic and infiltrative cardiomyopathy',['Amyloidosis red flags on echo','HCM: LVOT obstruction provocation']],
+['Hands-on Workshop','3D echo and strain workstation',['Live demo: 3D full-volume acquisition','Strain analysis practice set']],
+['Case Conference','Challenging cases from the echo lab',['Case 1: Unexplained LV thrombus','Case 2: Constrictive vs restrictive']],
+['Best Abstract','Young Investigator Award session',['Machine learning prediction of AF recurrence','LA reservoir strain and stroke risk','Contrast echo in ICU patients']]
+];
+const SES=[];let aid=1;const ABS=[];
+[['12/05','Sat'],['12/06','Sun']].forEach(([d,w],di)=>{
+  const slots=di?[['08:30','10:00'],['10:20','11:50'],['13:00','14:30'],['14:50','16:20']]:[['09:00','10:30'],['10:50','12:20'],['13:30','15:00'],['15:20','16:50']];
+  slots.forEach((sl,si)=>ROOMS.forEach((r,ri)=>{
+    const tp=TOPICS[(di*12+si*3+ri)%TOPICS.length];
+    const ch=[FAC[(si*3+ri+di)%FAC.length],FAC[(si*3+ri+di+5)%FAC.length]];
+    const talks=tp[2].map((t,k)=>{const sp=FAC[(si*3+ri+k*4+di*2)%FAC.length];const a={id:'A'+String(aid++).padStart(3,'0'),type:'Oral',title:t,author:sp[0],aff:sp[1],ses:tp[0]};ABS.push(a);return {title:t,sp,abs:a.id}});
+    SES.push({id:`S${di}${si}${ri}`,day:di,date:d,wd:w,start:sl[0],end:sl[1],room:r,cat:tp[0],title:tp[1],chairs:ch,talks});
+  }));
+});
+for(let i=1;i<=14;i++){const f=FAC[(i*5)%FAC.length];ABS.push({id:'P'+String(i).padStart(3,'0'),type:'Poster',title:['Left ventricular hypertrophy patterns in athletes','Echo findings in long-term survivors of chemotherapy','Feasibility of handheld ultrasound by residents','Prognostic value of TAPSE/PASP ratio','Speckle tracking in Kawasaki disease','LA volume index and AF burden','Contrast echo for LV thrombus detection','Myocardial work in hypertensive patients','RV function after COVID-19','3D EROA vs PISA in functional MR','Pericardial effusion: echo-guided drainage outcomes','AI auto-measurement agreement with experts','Diastolic stress echo in dyspnea','Aortic root dilatation in bicuspid valve'][i-1],author:f[0],aff:f[1],ses:'E-Poster'})}
+ABS.forEach(a=>a.body=`Background: This ${a.type.toLowerCase()} presentation addresses ${a.title.toLowerCase()}. Methods: Retrospective analysis of consecutive patients examined at a tertiary echocardiography laboratory. Results: Measurements showed good reproducibility and clinically meaningful differences between groups. Conclusion: The approach may support routine decision making in the echo lab.`);
+const NOTICES=['셔틀버스는 워커힐 정문에서 20분 간격으로 운행합니다.','점심 도시락은 12:20부터 Grand Hall 로비에서 배부합니다.','부스 스탬프 8개를 모으면 등록데스크에서 경품을 드립니다.'];
+const SPONS=['Sponsor Pharm','Medi Bio','Cardio Labs','Heartwell','Sono Systems','Vital Care','Echo Devices','Nova Health'];
+const BOOTHS=['Sponsor Pharm','Medi Bio','Cardio Labs','Heartwell','Sono Systems','Vital Care','Echo Devices','Nova Health'];
+const POLL={q:'중증 무증상 대동맥판 협착증 환자에서 가장 먼저 고려할 검사는?',o:['운동 부하 심초음파','심장 CT 석회화 점수','BNP 추적 관찰','즉시 TAVI 의뢰'],base:[42,28,17,13]};
+
+/* ---------- state ---------- */
+const S={user:store.get('user',null),favs:store.get('favs',[]),stamps:store.get('stamps',[]),vote:store.get('vote',null),qa:store.get('qa',{}),liked:store.get('liked',[]),survey:store.get('survey',false),day:0,room:-1,absTab:'Oral',introTab:0,q:'',nowAt:store.get('nowAt','12/05 10:15')};
+const save=()=>{['user','favs','stamps','vote','qa','liked','survey','nowAt'].forEach(k=>store.set(k,S[k]))};
+window.claude?.hot?.snapshot?.(()=>({route:location.hash}));
+
+/* ---------- helpers ---------- */
+const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),1800)};
+const openSheet=h=>{$('#sheetBody').innerHTML=h;const s=$('#sheet');s.classList.add('open');s.setAttribute('aria-hidden','false');s.querySelector('.body').scrollTop=0};
+const closeAll=()=>{['#sheet','#drawer'].forEach(q=>{const e=$(q);e.classList.remove('open');e.setAttribute('aria-hidden','true')})};
+const mins=t=>{const[h,m]=t.split(':').map(Number);return h*60+m};
+const isFav=id=>S.favs.includes(id);
+const starBtn=id=>`<button class="star ${isFav(id)?'on':''}" data-fav="${id}" aria-label="즐겨찾기" aria-pressed="${isFav(id)}"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8 6.6 19.7l1.1-6.1-4.5-4.2 6.1-.8z" fill="currentColor"/></svg></button>`;
+const nowSessions=()=>{const[d,t]=S.nowAt.split(' ');const m=mins(t);return SES.filter(s=>s.date===d&&mins(s.start)<=m&&m<mins(s.end))};
+const isLive=s=>nowSessions().includes(s);
+const sesRow=s=>`<div class="ses"><div class="t">${s.start}<small>${s.end}</small></div><button style="text-align:left" data-ses="${s.id}"><h3>${isLive(s)?'<span class="live">LIVE</span>':''}${esc(s.title)}</h3><p>${esc(s.room)} · ${esc(s.cat)}</p></button>${starBtn(s.id)}</div>`;
+
+/* ---------- menus ---------- */
+const MENU=[['intro','KSE 2026','info'],['program','Program','prog'],['abstract','Abstract','abs'],['faculty','Faculty','fac'],['now','NOW','now'],['sponsor','Sponsorship','spon'],['stamp','Booth Stamp Event','stamp'],['survey','Survey','surv'],['news','Newspaper','news']];
+const TABS=[['home','HOME','home'],['program','PROGRAM','prog'],['search','SEARCH','search'],['scanner','SCANNER','scan'],['voting','VOTING','vote'],['favorite','FAVORITE','fav']];
+$('#tabs').innerHTML=TABS.map(([r,l,k])=>`<button data-go="${r}" data-tab="${r}">${ic(k,1.6)}<span>${l}</span></button>`).join('');
+$('#dwList').innerHTML=[['home','Home','home'],...MENU,['mypage','My Page','user']].map(([r,l,k])=>`<button data-go="${r}">${ic(k)}<span>${l}</span></button>`).join('');
+
+/* ---------- views ---------- */
+const V={};
+V.home=()=>`<div class="home-hero">
+ <button class="hm" data-drawer aria-label="메뉴 열기"><span class="ham" style="color:#fff"><i></i><i></i><i></i></span></button>
+ <button class="mp" data-go="mypage">${ic('user',1.8).replace('<svg','<svg width="20" height="20"')}MY PAGE</button>
+ <div style="width:118px;height:94px;margin:0 auto">${ART.heart}</div>
+ <div class="meet">The 61st Annual Scientific Meeting<br>of The Korean Society of Echocardiography</div>
+ <div class="hero-title" style="font-size:clamp(40px,12.5vw,56px)">KSE 2026</div>
+ <div class="hero-sub">ECHO : THE MASTER KEY TO HEART CARE</div>
+ <div class="hero-date">December 5–6, 2026<b>|</b>Grand Walkerhill Seoul, Korea</div></div>
+ <div class="grid">${MENU.map(([r,l,k])=>`<button data-go="${r}" class="${r==='now'?'now':''}">${r==='intro'?'<b style="font-size:19px;line-height:1;font-weight:900">KSE<br>2026</b>':ic(k,1.3)}<span>${l.replace('Booth Stamp Event','Booth Stamp<br>Event')}</span></button>`).join('')}</div>
+ <div class="notice">${ic('speaker',1.6).replace('<svg','<svg width="20" height="20"')}<div class="tk"><span>${NOTICES.map(esc).join('　·　')}</span></div></div>
+ <div class="spons"><div>${[...SPONS,...SPONS].map(s=>`<b>${s}</b>`).join('')}</div></div>
+ <p class="demo">데모용 샘플 데이터입니다. 실제 프로그램·연자·후원사와 다릅니다.</p>`;
+
+V.intro=()=>`<div class="seg">${['Greetings','Organizing Committee'].map((t,i)=>`<button class="${S.introTab===i?'on':''}" data-intro="${i}">${t}</button>`).join('')}</div>
+<div class="pg">${S.introTab===0?`<h2 class="h2" style="color:#4a86c5;font-size:21px;line-height:1.3">Dear Esteemed Members of the Korean Society of Echocardiography,</h2>
+<p>It is our great pleasure to welcome you to KSE 2026, held on December 5–6, 2026 at the Grand Walkerhill Seoul.</p>
+<p>This year’s theme, “Echo: The Master Key to Heart Care,” reflects the central role echocardiography plays in diagnosis, treatment decisions and follow-up across cardiovascular medicine.</p>
+<p>Over two days, you will find keynote lectures, focused symposia, hands-on workshops and case conferences, together with young investigator sessions that show the future of our field.</p>
+<p>We look forward to meeting you in Seoul.</p><p style="color:var(--mute);font-size:14px">— KSE 2026 Organizing Committee</p><p class="demo" style="padding:0">인사말은 데모용 문구입니다.</p>`
+:[['President','김서준'],['Chairman of the Board','이하은'],['Secretary General','박지호'],['Scientific Committee','최유나 · 강다인 · 윤도현'],['Education Committee','정민재 · 임수아'],['Public Relations','한지우 · 오세린']].map(([r,n])=>`<div class="card"><span class="tag">${r}</span><div style="font-weight:700;margin-top:6px">${n}</div></div>`).join('')}</div>`;
+
+V.program=()=>{const list=SES.filter(s=>s.day===S.day&&(S.room<0||ROOMS[S.room]===s.room));
+return `<div class="seg">${['Day 1 · 12.05 (Sat)','Day 2 · 12.06 (Sun)'].map((t,i)=>`<button class="${S.day===i?'on':''}" data-day="${i}">${t}</button>`).join('')}</div>
+<div class="chips">${['All',...ROOMS].map((r,i)=>`<button class="${S.room===i-1?'on':''}" data-room="${i-1}">${r}</button>`).join('')}</div>
+${list.map(sesRow).join('')}<p class="demo">데모용 샘플 프로그램</p>`};
+
+V.abstract=()=>{const list=ABS.filter(a=>a.type===S.absTab&&(!S.q||(a.title+a.author+a.id).toLowerCase().includes(S.q.toLowerCase())));
+return `<div class="seg">${['Oral','Poster'].map(t=>`<button class="${S.absTab===t?'on':''}" data-abs-tab="${t}">${t} (${ABS.filter(a=>a.type===t).length})</button>`).join('')}</div>
+<label class="search">${ic('search',2).replace('<svg','<svg width="20" height="20" style="color:var(--navy)"')}<input id="absQ" placeholder="제목, 저자, 번호 검색" value="${esc(S.q)}" enterkeyhint="search"></label>
+<div id="absList">${absList(list)}</div>`};
+const absList=l=>l.length?l.map(a=>`<button class="row" data-abs="${a.id}"><div><span class="tag ${a.type==='Poster'?'p':''}">${a.id}</span><b style="display:inline">${esc(a.title)}</b><br><span>${esc(a.author)} · ${esc(a.aff)}</span></div></button>`).join(''):'<div class="empty">검색 결과가 없습니다.</div>';
+
+V.faculty=()=>`<label class="search">${ic('search',2).replace('<svg','<svg width="20" height="20" style="color:var(--navy)"')}<input id="facQ" placeholder="이름, 소속 검색" enterkeyhint="search"></label><div id="facList">${facList('')}</div>`;
+const facList=q=>FAC.filter(f=>!q||f.join(' ').includes(q)).map((f,i)=>`<button class="row" data-fac="${FAC.indexOf(f)}"><div class="av" style="background:${COL[FAC.indexOf(f)%COL.length]}">${f[0][0]}</div><div><b>${f[0]}</b><span>${f[1]} · ${f[2]}</span></div></button>`).join('')||'<div class="empty">검색 결과가 없습니다.</div>';
+
+V.now=()=>{const ns=nowSessions();const[d,t]=S.nowAt.split(' ');
+return `<div class="pg"><div class="card" style="background:#f6f7fb"><div style="font-size:13.5px;color:var(--mute);margin-bottom:8px">데모 시각을 바꿔 보세요. 행사 기간에는 실제 시각을 따라갑니다.</div><select id="nowSel" aria-label="데모 시각" style="width:100%;height:44px;font-size:16px;border:1px solid #cfd5e6;border-radius:6px;padding:0 8px;background:#fff">${['12/05 09:40','12/05 10:15','12/05 14:00','12/06 09:10','12/06 15:30','12/06 18:00'].map(o=>`<option ${o===S.nowAt?'selected':''}>${o}</option>`).join('')}</select></div>
+${ns.length?ns.map(s=>{const p=Math.round((mins(t)-mins(s.start))/(mins(s.end)-mins(s.start))*100);const qs=S.qa[s.id]||[{id:s.id+'q1',t:'Is GLS cut-off different by vendor?',n:12},{id:s.id+'q2',t:'실제 진료에서 적용 시 가장 큰 제약은 무엇인가요?',n:7}];S.qa[s.id]=qs;
+return `<div class="room"><div class="rh"><span>${esc(s.room)}</span><em>LIVE</em></div><div class="rb"><div style="font-size:12.5px;color:var(--red);font-weight:800">${esc(s.cat)}</div><h3>${esc(s.title)}</h3><div style="font-size:13px;color:var(--mute)">${s.start}–${s.end} · Chair ${esc(s.chairs[0][0])}</div><div class="prog"><i style="width:${p}%"></i></div>
+<div style="font-size:14px;margin-top:8px"><b>지금 발표</b> · ${esc(s.talks[Math.min(s.talks.length-1,Math.floor(p/100*s.talks.length))].title)}</div>
+<div class="qa"><b style="font-size:14px">실시간 Q&amp;A</b><ul>${[...qs].sort((a,b)=>b.n-a.n).map(q=>`<li><p>${esc(q.t)}</p><button class="like ${S.liked.includes(q.id)?'on':''}" data-like="${s.id}|${q.id}" aria-label="공감">♥ ${q.n}</button></li>`).join('')}</ul>
+<form class="ask" data-ask="${s.id}"><input placeholder="좌장에게 질문하기" aria-label="질문 입력" maxlength="200"><button>등록</button></form></div>
+<button class="btn red" style="margin-top:12px;height:44px" data-go="voting">이 세션 투표 참여</button></div></div>`}).join('')
+:`<div class="empty">지금 진행 중인 세션이 없습니다.<br><button class="btn" style="margin-top:16px" data-go="program">전체 프로그램 보기</button></div>`}</div>`};
+
+V.sponsor=()=>`<div class="pg">${[['Diamond',SPONS.slice(0,2)],['Platinum',SPONS.slice(2,5)],['Gold',SPONS.slice(5)]].map(([t,l])=>`<div class="tier">${t}</div><div class="logos">${l.map(s=>`<div>${s}</div>`).join('')}</div>`).join('')}<p class="demo">가상의 후원사 이름입니다.</p></div>`;
+
+V.stamp=()=>`<div class="pg"><h2 class="h2">부스 스탬프 이벤트</h2><p style="margin:0;color:var(--mute);font-size:14.5px">전시 부스의 QR 코드를 스캔해 스탬프 ${BOOTHS.length}개를 모으면 등록데스크에서 경품을 받을 수 있습니다.</p>
+<div class="stamps">${BOOTHS.map((b,i)=>`<div class="${S.stamps.includes(i)?'on':''}">${S.stamps.includes(i)?'KSE<br>':''}${esc(b)}</div>`).join('')}</div>
+<div style="font-weight:800;color:var(--navy);margin-bottom:12px">${S.stamps.length} / ${BOOTHS.length} 완료</div>
+${S.stamps.length===BOOTHS.length?'<div class="card" style="background:#fdf1f4;border-color:#f0b8c7;color:var(--red);font-weight:700">모든 스탬프를 모았습니다! 등록데스크에서 이 화면을 보여주세요.</div>':`<button class="btn" data-go="scanner">${'QR 스캔하러 가기'}</button>`}</div>`;
+
+V.survey=()=>S.survey?`<div class="empty"><b style="font-size:18px;color:var(--navy)">설문에 참여해 주셔서 감사합니다.</b><br>평점 인정 확인에 반영됩니다.</div>`:
+`<form class="pg" id="survey"><h2 class="h2">KSE 2026 만족도 설문</h2>${['전반적인 학술대회 만족도','프로그램 구성','연자 강의 수준','앱 사용 편의성'].map((q,i)=>`<div class="q"><b>${i+1}. ${q}</b><div class="scale">${[1,2,3,4,5].map(n=>`<label><input type="radio" name="sq${i}" value="${n}" id="sq${i}_${n}"><span>${n}</span></label>`).join('')}</div></div>`).join('')}
+<div class="q"><b>5. 내년 학술대회에 바라는 점</b><textarea id="svText" placeholder="자유롭게 적어 주세요"></textarea></div><button class="btn red">제출하기</button></form>`;
+
+V.news=()=>[['Day 2 · 12.06','AI Echo 세션, 객석 가득 메워','Young Investigator 수상자 발표'],['Day 1 · 12.05','KSE 2026 개막, 참가자 1,200명','TAVI 영상 심포지엄 하이라이트'],['Pre-Congress','학술대회 미리보기','놓치면 안 될 세션 10선']].map(([d,t,s],i)=>`<button class="paper" data-paper="${i}"><div class="cv"><span>KSE DAILY</span><big>${d.split(' · ')[0]}</big><span>${d.split(' · ')[1]||''}</span></div><div><span class="tag">${d}</span><b style="display:block;font-size:16px;margin:6px 0 4px">${t}</b><span style="font-size:13.5px;color:var(--mute)">${s}</span></div></button>`).join('')+'<p class="demo">데모용 샘플 소식지</p>';
+
+V.search=()=>`<label class="search">${ic('search',2).replace('<svg','<svg width="20" height="20" style="color:var(--navy)"')}<input id="allQ" placeholder="세션, 초록, 연자 통합 검색" enterkeyhint="search" autofocus></label><div id="allRes"><div class="empty">검색어를 입력해 주세요.<br><span style="font-size:13px">예: strain, TAVI, 김서준</span></div></div>`;
+
+V.scanner=()=>`<div class="pg"><div class="scan" id="scanBox"><video id="cam" playsinline muted style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none"></video><span id="scanMsg" style="position:relative;z-index:1">부스·출석 QR 코드를<br>사각형 안에 맞춰 주세요</span></div>
+<button class="btn red" id="camBtn" style="margin-top:12px">카메라로 QR 스캔</button>
+<p style="font-size:13.5px;color:var(--mute);text-align:center">QR이 없을 때는 아래 버튼으로 스캔 결과를 흉내 낼 수 있어요.</p>
+<button class="btn" data-demo-scan="stamp">부스 QR 스캔 (데모)</button><div style="height:10px"></div><button class="btn sky" data-demo-scan="attend">세션 출석 QR 스캔 (데모)</button></div>`;
+let camStream=null,camLoop=0;
+function stopCam(){cancelAnimationFrame(camLoop);if(camStream){camStream.getTracks().forEach(t=>t.stop());camStream=null}}
+async function startCam(){const v=$('#cam'),m=$('#scanMsg');if(!v)return;
+  if(!navigator.mediaDevices?.getUserMedia){m.innerHTML='이 환경에서는 카메라를 쓸 수 없어요.<br>데모 버튼을 눌러 주세요.';return}
+  try{camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false})}catch(e){m.innerHTML='카메라 권한이 거부되었어요.<br>설정에서 카메라를 허용해 주세요.';return}
+  v.srcObject=camStream;v.style.display='block';m.style.display='none';await v.play();
+  const c=document.createElement('canvas'),x=c.getContext('2d',{willReadFrequently:true});
+  const tick=()=>{if(!camStream)return;if(v.readyState>=2){const w=Math.min(640,v.videoWidth),h=Math.round(v.videoHeight*w/v.videoWidth);c.width=w;c.height=h;x.drawImage(v,0,0,w,h);const r=window.jsQR&&jsQR(x.getImageData(0,0,w,h).data,w,h,{inversionAttempts:'dontInvert'});
+    if(r&&r.data){stopCam();v.style.display='none';m.style.display='';navigator.vibrate?.(80);const d=r.data;if(/attend|session/i.test(d))scanResult('attend');else if(/booth|stamp/i.test(d))scanResult('stamp');else openSheet(`<h2 class="h2">QR 코드 인식</h2><p style="word-break:break-all">${esc(d)}</p><button class="btn" data-close>확인</button>`);return}}
+    camLoop=requestAnimationFrame(tick)};tick()}
+V.voting=()=>{const tot=POLL.base.reduce((a,b)=>a+b,0)+(S.vote!=null?1:0);
+return `<div class="pg"><div style="font-size:12.5px;font-weight:800;color:var(--red)">LIVE VOTING · Grand Hall A</div><h2 class="h2" style="margin-top:4px">${esc(POLL.q)}</h2>
+${POLL.o.map((o,i)=>{const n=POLL.base[i]+(S.vote===i?1:0);const p=Math.round(n/tot*100);return `<button class="opt ${S.vote===i?'mine':''}" data-vote="${i}" ${S.vote!=null?'aria-disabled="true"':''}><i style="width:${S.vote!=null?p:0}%"></i><span>${String.fromCharCode(65+i)}. ${esc(o)}</span>${S.vote!=null?`<b>${p}%</b>`:''}</button>`}).join('')}
+<p style="font-size:13.5px;color:var(--mute)">${S.vote!=null?`투표 완료 · 총 ${tot}명 참여`:'보기를 눌러 투표하세요. 결과는 바로 공개됩니다.'}</p>
+${S.vote!=null?'<button class="btn" style="background:#fff;color:var(--navy);border:1.5px solid var(--navy)" data-revote>다시 투표하기 (데모)</button>':''}</div>`};
+
+V.favorite=()=>{const l=SES.filter(s=>isFav(s.id));return l.length?`<div class="pg" style="padding-bottom:0"><h2 class="h2">내 일정 ${l.length}개</h2></div>`+l.map(s=>`<div style="padding:6px 16px 0;font-size:12px;font-weight:800;color:var(--red)">${s.date} (${s.wd})</div>`+sesRow(s)).join(''):`<div class="empty">즐겨찾기한 세션이 없습니다.<br>프로그램에서 ★를 눌러 내 일정을 만드세요.<button class="btn" style="margin-top:16px" data-go="program">프로그램 보기</button></div>`};
+
+V.mypage=()=>`<div class="pg" style="text-align:center"><div class="av" style="width:72px;height:72px;margin:6px auto 10px;background:var(--navy);font-size:26px">${esc((S.user?.name||'?')[0])}</div><b style="font-size:20px">${esc(S.user?.name||'')}</b><div style="color:var(--mute);font-size:14px">${esc(maskPhone(S.user?.phone||''))} · 정회원</div>
+<div class="qrbox" id="myQr" aria-label="내 출입 QR 코드"></div><div style="font-size:13.5px;color:var(--mute)">등록데스크·세션 출입 시 이 QR을 보여 주세요.</div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:18px">${[['즐겨찾기',S.favs.length],['스탬프',S.stamps.length+'/'+BOOTHS.length],['출석',(store.get('attend',[])).length+'회']].map(([a,b])=>`<div class="card" style="margin:0"><div style="font-size:12.5px;color:var(--mute)">${a}</div><b style="font-size:19px;color:var(--navy)">${b}</b></div>`).join('')}</div></div>`;
+const maskPhone=p=>p.replace(/\D/g,'').replace(/^(\d{3})\d+(\d{4})$/,'$1-****-$2');
+
+/* ---------- router ---------- */
+const TITLE={intro:'KSE 2026',program:'Program',abstract:'Abstract',faculty:'Faculty',now:'NOW',sponsor:'Sponsorship',stamp:'Booth Stamp Event',survey:'Survey',news:'Newspaper',search:'Search',scanner:'Scanner',voting:'Voting',favorite:'Favorite',mypage:'My Page'};
+function render(){
+  closeAll();stopCam();
+  const logged=!!S.user;
+  $('#login').classList.toggle('hide',logged);
+  let r=location.hash.slice(1)||'home';if(!V[r])r='home';
+  const home=r==='home';
+  $('#hdr').classList.toggle('hide',!logged||home);
+  $('#subBar').classList.toggle('hide',!logged||home);
+  $('#tabs').classList.toggle('hide',!logged);
+  $('#subTitle').textContent=TITLE[r]||'';
+  document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===r));
+  if(!logged)return;
+  $('#dwName').textContent=S.user.name+' 님';
+  $('#main').innerHTML=V[r]();$('#main').scrollTop=0;
+  if(r==='mypage')drawQr();
+}
+function go(r){if(location.hash.slice(1)===r)render();else location.hash=r==='home'?'home':r}
+const rerender=()=>{const st=$('#main').scrollTop;const r=location.hash.slice(1)||'home';$('#main').innerHTML=(V[r]||V.home)();$('#main').scrollTop=st};
+addEventListener('hashchange',render);
+$('#backBtn').onclick=()=>{history.length>1?history.back():go('home')};
+
+function drawQr(){const box=$('#myQr');if(!box)return;try{const q=qrcode(0,'M');q.addData('KSE2026|'+S.user.name+'|'+S.user.phone.slice(-4));q.make();box.innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true})}catch(e){box.textContent='QR'}}
+
+/* ---------- details ---------- */
+function showSes(id){const s=SES.find(x=>x.id===id);openSheet(`<div style="font-size:12.5px;font-weight:800;color:var(--red)">${esc(s.cat)}</div><h2 class="h2" style="margin-top:4px;padding-right:30px">${esc(s.title)}</h2>
+<div style="color:var(--mute);font-size:14px">${s.date} (${s.wd}) ${s.start}–${s.end} · ${esc(s.room)}</div><div style="font-size:14px;margin:8px 0 14px">Chair · ${s.chairs.map(c=>esc(c[0])+' ('+esc(c[1])+')').join(', ')}</div>
+${s.talks.map(t=>`<button class="row" style="padding:12px 0" data-abs="${t.abs}"><div class="av" style="background:${COL[FAC.indexOf(t.sp)%COL.length]};width:38px;height:38px;font-size:14px">${t.sp[0][0]}</div><div><b style="font-size:15px">${esc(t.title)}</b><span>${esc(t.sp[0])} · ${esc(t.sp[1])}</span></div></button>`).join('')}
+<div style="height:14px"></div><button class="btn ${isFav(s.id)?'':'red'}" data-fav="${s.id}" data-in-sheet>${isFav(s.id)?'내 일정에서 빼기':'★ 내 일정에 추가'}</button>`)}
+function showAbs(id){const a=ABS.find(x=>x.id===id);openSheet(`<span class="tag ${a.type==='Poster'?'p':''}">${a.id} · ${a.type}</span><h2 class="h2" style="margin-top:8px;padding-right:30px">${esc(a.title)}</h2><div style="font-size:14px;color:var(--mute);margin-bottom:12px">${esc(a.author)} · ${esc(a.aff)}<br>${esc(a.ses)}</div><p style="font-size:15px;line-height:1.65">${esc(a.body)}</p><p class="demo" style="padding:0;text-align:left">데모용 초록 문구</p>`)}
+function showFac(i){const f=FAC[i];const ts=SES.flatMap(s=>s.talks.filter(t=>t.sp===f).map(t=>({s,t}))),cs=SES.filter(s=>s.chairs.includes(f));
+openSheet(`<div style="display:flex;gap:14px;align-items:center"><div class="av" style="width:60px;height:60px;font-size:22px;background:${COL[i%COL.length]}">${f[0][0]}</div><div><h2 class="h2" style="margin:0">${f[0]}</h2><div style="color:var(--mute);font-size:14px">${f[1]} · ${f[2]}</div></div></div>
+<div class="tier">Speaker (${ts.length})</div>${ts.map(({s,t})=>`<button class="row" style="padding:10px 0" data-abs="${t.abs}"><div><b style="font-size:15px">${esc(t.title)}</b><span>${s.date} ${s.start} · ${esc(s.room)}</span></div></button>`).join('')||'<p style="color:var(--mute)">-</p>'}
+<div class="tier">Chair (${cs.length})</div>${cs.map(s=>`<button class="row" style="padding:10px 0" data-ses="${s.id}"><div><b style="font-size:15px">${esc(s.title)}</b><span>${s.date} ${s.start} · ${esc(s.room)}</span></div></button>`).join('')||'<p style="color:var(--mute)">-</p>'}`)}
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button,[data-close],label');if(!t)return;
+  const d=t.dataset;
+  if(d.close!==undefined&&t.hasAttribute('data-close')){closeAll();return}
+  if(d.drawer!==undefined&&t.hasAttribute('data-drawer')){const dw=$('#drawer');dw.classList.add('open');dw.setAttribute('aria-hidden','false');return}
+  if(d.go){closeAll();go(d.go);return}
+  if(d.fav){const i=S.favs.indexOf(d.fav);i<0?S.favs.push(d.fav):S.favs.splice(i,1);save();toast(i<0?'내 일정에 추가했습니다':'내 일정에서 뺐습니다');if(d.inSheet!==undefined){closeAll()}rerender();return}
+  if(d.ses){showSes(d.ses);return}
+  if(d.abs){showAbs(d.abs);return}
+  if(d.fac){showFac(+d.fac);return}
+  if(d.day){S.day=+d.day;rerender();return}
+  if(d.room){S.room=+d.room;rerender();return}
+  if(d.absTab){S.absTab=d.absTab;rerender();return}
+  if(d.intro){S.introTab=+d.intro;rerender();return}
+  if(d.paper){openSheet(`<span class="tag">KSE DAILY</span><h2 class="h2" style="margin-top:8px">${esc(t.querySelector('b').textContent)}</h2><p>학술대회 현장 소식을 매일 아침 앱으로 전해 드립니다. 실제 앱에서는 이 자리에 PDF 소식지나 기사 본문이 들어갑니다.</p>`);return}
+  if(d.vote&&S.vote==null){S.vote=+d.vote;save();rerender();toast('투표가 반영되었습니다');return}
+  if(t.hasAttribute('data-revote')){S.vote=null;save();rerender();return}
+  if(d.like){const[sid,qid]=d.like.split('|');const q=S.qa[sid].find(x=>x.id===qid);const k=S.liked.indexOf(qid);if(k<0){S.liked.push(qid);q.n++}else{S.liked.splice(k,1);q.n--}save();rerender();return}
+  if(d.demoScan){scanResult(d.demoScan);return}
+});
+function scanResult(kind){
+  if(kind==='stamp'){const left=BOOTHS.map((b,i)=>i).filter(i=>!S.stamps.includes(i));if(!left.length){toast('이미 모든 스탬프를 모았습니다');return}const i=left[0];S.stamps.push(i);save();openSheet(`<div style="text-align:center;padding:10px 0"><div class="stamps" style="grid-template-columns:110px;justify-content:center"><div class="on">KSE<br>${esc(BOOTHS[i])}</div></div><h2 class="h2">스탬프 획득!</h2><p style="color:var(--mute)">${S.stamps.length} / ${BOOTHS.length} 완료</p><button class="btn" data-go="stamp">스탬프 현황 보기</button></div>`)}
+  else{const a=store.get('attend',[]);const s=nowSessions()[0]||SES[0];a.push({s:s.id,at:S.nowAt});store.set('attend',a);openSheet(`<div style="text-align:center;padding:10px 0"><h2 class="h2">출석이 확인되었습니다</h2><p>${esc(s.title)}<br><span style="color:var(--mute);font-size:14px">${esc(s.room)} · ${S.nowAt}</span></p><button class="btn" data-close>확인</button></div>`)}
+}
+document.addEventListener('submit',e=>{
+  e.preventDefault();const f=e.target;
+  if(f.id==='loginForm'){const n=$('#lgName').value.trim(),p=$('#lgPhone').value.replace(/\D/g,'');if(!n||p.length<10){$('#lgErr').textContent='등록 시 입력한 이름과 휴대폰 번호(숫자 10~11자리)를 입력해 주세요.';return}S.user={name:n,phone:p};save();$('#lgErr').textContent='';location.hash='home';render();toast(n+' 님, 환영합니다');return}
+  if(f.dataset.ask){const inp=f.querySelector('input');const v=inp.value.trim();if(!v)return;S.qa[f.dataset.ask].push({id:f.dataset.ask+'u'+Date.now(),t:v,n:0});save();rerender();toast('질문이 좌장에게 전달되었습니다');return}
+  if(f.id==='survey'){for(let i=0;i<4;i++)if(!f.querySelector(`[name=sq${i}]:checked`)){toast(`${i+1}번 문항에 답해 주세요`);return}S.survey=true;save();rerender();return}
+});
+document.addEventListener('input',e=>{
+  const id=e.target.id,v=e.target.value;
+  if(id==='absQ'){S.q=v;$('#absList').innerHTML=absList(ABS.filter(a=>a.type===S.absTab&&(!v||(a.title+a.author+a.id).toLowerCase().includes(v.toLowerCase()))))}
+  if(id==='facQ')$('#facList').innerHTML=facList(v.trim());
+  if(id==='allQ'){const q=v.trim().toLowerCase();if(!q){$('#allRes').innerHTML='<div class="empty">검색어를 입력해 주세요.</div>';return}
+    const ss=SES.filter(s=>(s.title+s.cat+s.room).toLowerCase().includes(q)),aa=ABS.filter(a=>(a.title+a.author+a.id).toLowerCase().includes(q)),ff=FAC.filter(f=>f.join(' ').toLowerCase().includes(q));
+    $('#allRes').innerHTML=(ss.length?`<div class="tier" style="padding:0 16px">Session (${ss.length})</div>`+ss.slice(0,20).map(sesRow).join(''):'')+(aa.length?`<div class="tier" style="padding:0 16px">Abstract (${aa.length})</div>`+absList(aa.slice(0,20)):'')+(ff.length?`<div class="tier" style="padding:0 16px">Faculty (${ff.length})</div>`+ff.map(f=>`<button class="row" data-fac="${FAC.indexOf(f)}"><div class="av" style="background:${COL[FAC.indexOf(f)%COL.length]}">${f[0][0]}</div><div><b>${f[0]}</b><span>${f[1]}</span></div></button>`).join(''):'')||'<div class="empty">검색 결과가 없습니다.</div>'}
+});
+document.addEventListener('change',e=>{
+  if(/^sq\d$/.test(e.target.name||'')){document.querySelectorAll(`[name=${e.target.name}]`).forEach(r=>r.parentNode.classList.toggle('on',r.checked))}
+  if(e.target.id==='nowSel'){S.nowAt=e.target.value;save();rerender()}
+});
+document.addEventListener('click',e=>{if(e.target.closest('#camBtn'))startCam()});
+$('#qrLogin').onclick=()=>{S.user={name:'QR 로그인 사용자',phone:'01000000000'};save();location.hash='home';render();toast('QR 코드로 로그인했습니다 (데모)')};
+$('#logout').onclick=()=>{S.user=null;save();closeAll();location.hash='';render()};
+addEventListener('keydown',e=>{if(e.key==='Escape')closeAll()});
+render();
+}
+</script>
+</body>
+</html>
